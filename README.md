@@ -120,7 +120,7 @@ queued or traced.
 | `write_async` | Preferred write path — save create/update/delete intent in natural language; returns immediately with a `write_id`. |
 | `write` | Synchronous write; blocks until committed, so use it only when you must read the same data back in the same turn. |
 | `read` | Query the instance in natural language (lookups, aggregations, listings, traversals). Not a free-text similarity search. |
-| `write_status` | Diagnostic only — check once whether a specific async write landed, and how long it took. `queued`, `processing`, `extracting`, `extracted` and `applying` all mean it is still in flight. |
+| `write_status` | Check once, when an async write's outcome matters, whether it landed and how long it took; never wait on it in a loop. `queued`, `processing`, `extracting`, `extracted` and `applying` all mean it is still in flight. |
 | `get_instance_id` | Return the instance ID for the current session. |
 | `get_instance_schema` | Return the instance's object/field/relation schema. |
 | `get_context_pack` | Return the bound instance's context pack with current owner instructions and optional live state. Needs `get_instance_schema` granted too. Live state is off by default; turning it on runs a billed read and needs the `read` grant. |

@@ -34,7 +34,7 @@
   "tools": [
     { "name": "write_async", "description": "Preferred write path — save create/update/delete intent in natural language; returns immediately" },
     { "name": "write", "description": "Synchronous write; use only when you must read the same data back in the same turn" },
-    { "name": "write_status", "description": "Diagnostic only — check once whether a specific async write landed, and how long it took. queued, processing, extracting, extracted and applying all mean it is still in flight" },
+    { "name": "write_status", "description": "Check once, when an async write's outcome matters, whether it landed and how long it took; never wait on it in a loop. queued, processing, extracting, extracted and applying all mean it is still in flight" },
     { "name": "read", "description": "Query the instance in natural language (lookups, aggregations, listings, traversals)" },
     { "name": "get_instance_id", "description": "Return the instance ID for the current session" },
     { "name": "get_context_pack", "description": "Return the bound instance context pack with current owner instructions and optional live state" },
