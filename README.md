@@ -73,7 +73,7 @@ instance using the deep-link path and an API key from [console.xmemory.ai](https
 - [`xmemory.manifest.json`](./xmemory.manifest.json) — the data plane. Lists the 11 default
   instance tools (the opt-in schema-management group is granted only via the connect-page
   checkbox, so it is not advertised in the listing).
-- [`xmemory-admin.manifest.json`](./xmemory-admin.manifest.json) — the control plane (25
+- [`xmemory-admin.manifest.json`](./xmemory-admin.manifest.json) — the control plane (24
   `admin_*` tools).
 
 Both are modeled on the catalog's existing remote-OAuth entry (`linear__remote-mcp`): `server.type:
@@ -107,6 +107,20 @@ The synchronous `write` tool has a third value: `status: "still_processing"` mea
 while the write kept running. It is not a failure and must never be retried — a retry costs a second
 extraction that then collides with the first. That object carries `write_id`, `trace_id` and
 `message` in place of `console_url`; poll `write_status` once with the `write_id` for the outcome.
+`write`, and `write_async` for structured mutations, can also answer `status: "rejected"`, with
+`isError`, when a record the write names leaves out part of its key, a record it creates is left
+without a usable value for a required field once its declared defaults and the write's changes are
+applied, or an update clears a required field that no later change in the write gives a value again:
+nothing is stored, and its `rejection` names each fix, so fix the records and send the whole write
+again. A null, or a blank that is not one of the field's allowed values, is no value, whether the
+write gives it or the schema declares it as the default. An update may leave a required field out.
+Only a bulk update in a text write that would clear a required field is declined on its own and
+reported, while the rest of the write goes on. The `rejection` lists at most 100 fixes and counts the
+rest in `more_incomplete_records`, so check the whole input before sending it again. A structured
+write refused before it is queued answers with `write_id: null` and no `console_url`: nothing was
+queued or traced. A text write, and a structured write with a later change that might settle a field
+it clears, is refused after it is queued instead: `write_status` then reports `failed`, with the same
+`rejection` on its `error`.
 
 **Core memory** (granted by default)
 
@@ -115,7 +129,7 @@ extraction that then collides with the first. That object carries `write_id`, `t
 | `write_async` | Preferred write path — save create/update/delete intent in natural language; returns immediately with a `write_id`. |
 | `write` | Synchronous write; blocks until committed, so use it only when you must read the same data back in the same turn. |
 | `read` | Query the instance in natural language (lookups, aggregations, listings, traversals). Not a free-text similarity search. |
-| `write_status` | Diagnostic only — check once whether a specific async write landed, and how long it took. `queued`, `processing`, `extracting`, `extracted` and `applying` all mean it is still in flight. |
+| `write_status` | Check once, when an async write's outcome matters, whether it landed and how long it took; never wait on it in a loop. `queued`, `processing`, `extracting`, `extracted` and `applying` all mean it is still in flight. |
 | `get_instance_id` | Return the instance ID for the current session. |
 | `get_instance_schema` | Return the instance's object/field/relation schema. |
 | `get_context_pack` | Return the bound instance's context pack with current owner instructions and optional live state. Needs `get_instance_schema` granted too. Live state is off by default; turning it on runs a billed read and needs the `read` grant. |
@@ -177,7 +191,6 @@ only on a connection that sends an account API key directly (`Authorization: Bea
 | `admin_generate_schema` | LLM: generate a fresh schema from a description. |
 | `admin_enhance_schema` | LLM: improve an existing schema. |
 | `admin_validate_yaml_schema` | Validate and repair schema YAML you already have (no LLM); returns `data_schema` and `schema_yaml`. |
-| `admin_convert_json_schema` | Convert a JSON Schema object to XMD (no LLM); returns `data_schema` and `schema_yaml`. |
 
 ## Logo
 
