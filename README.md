@@ -108,16 +108,18 @@ while the write kept running. It is not a failure and must never be retried — 
 extraction that then collides with the first. That object carries `write_id`, `trace_id` and
 `message` in place of `console_url`; poll `write_status` once with the `write_id` for the outcome.
 `write`, and `write_async` for structured mutations, can also answer `status: "rejected"`, with
-`isError`, when a record the write names leaves out part of its key, a record it creates leaves out a
-required field that has no default, or a change in it would clear a required field: nothing is
-stored, and its `rejection` names each fix, so fix the records and send the whole write again. An
-update may leave a required field out; only clearing one is refused. Only a bulk update in a text
-write that would clear a required field is declined on its own and reported, while the rest of the
-write goes on. The `rejection` lists at most 100 fixes and counts the rest in
-`more_incomplete_records`, so check the whole input before sending it again. A structured write
-refused before it is queued answers with `write_id: null` and no `console_url`: nothing was queued or
-traced. A text write, and a structured write with a later change that might settle a field it clears,
-is refused after it is queued instead: `write_status` then reports `failed`, with the same
+`isError`, when a record the write names leaves out part of its key, a record it creates is left
+without a usable value for a required field once its declared defaults and the write's changes are
+applied, or an update clears a required field that no later change in the write gives a value again:
+nothing is stored, and its `rejection` names each fix, so fix the records and send the whole write
+again. A null, or a blank that is not one of the field's allowed values, is no value, whether the
+write gives it or the schema declares it as the default. An update may leave a required field out.
+Only a bulk update in a text write that would clear a required field is declined on its own and
+reported, while the rest of the write goes on. The `rejection` lists at most 100 fixes and counts the
+rest in `more_incomplete_records`, so check the whole input before sending it again. A structured
+write refused before it is queued answers with `write_id: null` and no `console_url`: nothing was
+queued or traced. A text write, and a structured write with a later change that might settle a field
+it clears, is refused after it is queued instead: `write_status` then reports `failed`, with the same
 `rejection` on its `error`.
 
 **Core memory** (granted by default)
