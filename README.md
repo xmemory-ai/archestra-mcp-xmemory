@@ -73,7 +73,7 @@ instance using the deep-link path and an API key from [console.xmemory.ai](https
 - [`xmemory.manifest.json`](./xmemory.manifest.json) — the data plane. Lists the 11 default
   instance tools (the opt-in schema-management group is granted only via the connect-page
   checkbox, so it is not advertised in the listing).
-- [`xmemory-admin.manifest.json`](./xmemory-admin.manifest.json) — the control plane (25
+- [`xmemory-admin.manifest.json`](./xmemory-admin.manifest.json) — the control plane (24
   `admin_*` tools).
 
 Both are modeled on the catalog's existing remote-OAuth entry (`linear__remote-mcp`): `server.type:
@@ -107,6 +107,11 @@ The synchronous `write` tool has a third value: `status: "still_processing"` mea
 while the write kept running. It is not a failure and must never be retried — a retry costs a second
 extraction that then collides with the first. That object carries `write_id`, `trace_id` and
 `message` in place of `console_url`; poll `write_status` once with the `write_id` for the outcome.
+`write`, and `write_async` for structured mutations, can also answer `status: "rejected"`, with
+`isError`, for a write that leaves out a key part or a required field, or clears one: nothing is stored,
+and its `rejection` names each fix, so fix the records and send the whole write again. A structured
+write refused before it is queued answers with `write_id: null` and no `console_url`: nothing was
+queued or traced.
 
 **Core memory** (granted by default)
 
@@ -177,7 +182,6 @@ only on a connection that sends an account API key directly (`Authorization: Bea
 | `admin_generate_schema` | LLM: generate a fresh schema from a description. |
 | `admin_enhance_schema` | LLM: improve an existing schema. |
 | `admin_validate_yaml_schema` | Validate and repair schema YAML you already have (no LLM); returns `data_schema` and `schema_yaml`. |
-| `admin_convert_json_schema` | Convert a JSON Schema object to XMD (no LLM); returns `data_schema` and `schema_yaml`. |
 
 ## Logo
 

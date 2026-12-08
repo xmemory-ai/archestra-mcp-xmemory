@@ -37,7 +37,6 @@
     { "name": "admin_generate_schema", "description": "Generate a YAML schema from free-form text via LLM" },
     { "name": "admin_enhance_schema", "description": "Improve an existing YAML schema based on a text description" },
     { "name": "admin_validate_yaml_schema", "description": "Validate and repair XMD schema YAML you already have, without creating anything" },
-    { "name": "admin_convert_json_schema", "description": "Convert a JSON Schema object to XMD schema YAML, without creating anything" },
     { "name": "admin_create_instance", "description": "Create a new memory instance" },
     { "name": "admin_list_clusters", "description": "List clusters accessible to the caller" },
     { "name": "admin_get_cluster", "description": "Get a single cluster by ID" },
