@@ -56,8 +56,9 @@ you need (same split as our Cursor and Claude Code listings):
 - **`xmemory`** — the **memory / data plane**. Root URL `https://mcp.xmemory.ai`; on sign-in you
   choose the instance to read and write.
 - **`xmemory-admin`** — the **instance-management / control plane** (`/admin`): create, list, and
-  manage instances and their schemas. Admin is global-only and cannot read or write the data inside
-  instances; it includes destructive operations (e.g. deleting an instance), so it is a deliberate,
+  manage instances and their schemas, list API keys and role assignments, and, on a connection that
+  sends an API key itself, create keys and change the object levels of assignments. Admin is
+  global-only and cannot read or write the data inside instances; it includes destructive operations (e.g. deleting an instance), so it is a deliberate,
   separate connection.
 
 Each connection authorizes via **OAuth 2.1 + PKCE** with dynamic client registration — a browser
@@ -73,7 +74,7 @@ instance using the deep-link path and an API key from [console.xmemory.ai](https
 - [`xmemory.manifest.json`](./xmemory.manifest.json) — the data plane. Lists the 11 default
   instance tools (the opt-in schema-management group is granted only via the connect-page
   checkbox, so it is not advertised in the listing).
-- [`xmemory-admin.manifest.json`](./xmemory-admin.manifest.json) — the control plane (24
+- [`xmemory-admin.manifest.json`](./xmemory-admin.manifest.json) — the control plane (26
   `admin_*` tools).
 
 Both are modeled on the catalog's existing remote-OAuth entry (`linear__remote-mcp`): `server.type:
@@ -161,18 +162,19 @@ and the response's `changes` block reports exactly what was created, updated, an
 > `decide_suggestions` → `apply_pending_decisions` and `update_instance_schema` commit a migration —
 > an agent should confirm with you before applying.
 
-### `xmemory-admin` (instance and key management)
+### `xmemory-admin` (instances, API keys and role assignments)
 
 Global account/fleet surface — no instance binding. Most admin tools return a JSON envelope whose
 meaningful parts are `items` (the result) and `errors`; the schema and create tools, and every
 tool's early-out error path, return a flat `{"status": ...}` shape instead. `admin_get_api_key` and
-`admin_create_api_key` also return `{"status": "ok", "api_key": …}` flat, and `admin_list_api_keys`
+`admin_create_scoped_api_key` also return `{"status": "ok", "api_key": …}` flat, and `admin_list_api_keys`
 returns the envelope. `admin_get_setup_instructions` returns its fields plus `status: "ok"` rather
 than the envelope.
 
-A connection lists only the admin tools its key's role permits. `admin_create_api_key` is offered
-only on a connection that sends an account API key directly (`Authorization: Bearer xmem_...` on
-`https://mcp.xmemory.ai/admin`), never on an OAuth install.
+A connection lists only the admin tools its key's role permits. `admin_create_scoped_api_key` and
+`admin_update_assignment_levels` are offered only on a connection that sends an account API key
+directly (`Authorization: Bearer xmem_...` on `https://mcp.xmemory.ai/admin`), never on an OAuth
+install.
 
 | Tool | What it does |
 |---|---|
@@ -186,7 +188,9 @@ only on a connection that sends an account API key directly (`Authorization: Bea
 | `admin_list_instance_memberships` | List the cluster memberships of the instances you can see, with the revision an edit needs. |
 | `admin_edit_instance_memberships` | Add or remove up to 100 instance–cluster memberships in one atomic change against that revision. Needs `instance.manage_clusters`; billing memberships cannot be removed. On a revision conflict, list again and review before retrying. |
 | `admin_list_clusters`, `admin_get_cluster` | Cluster observability. |
-| `admin_list_api_keys`, `admin_get_api_key`, `admin_create_api_key` | List and show the calling key's user's API keys (role, permissions, clusters, `is_super_admin`); create a limited key for one cluster (its secret is returned once). |
+| `admin_list_assignments` | List the role assignments you can see, for people or for API keys, with their scopes, object levels and the revision a change needs. |
+| `admin_update_assignment_levels` | Set the object level of whole assignment groups in one atomic change against that revision: every live scope in a group gets the level. 0 to 5, where 5 reaches every object type and null or 0 only those at level 0. No role or scope changes. Needs `user.manage_role_assignments` or `api_key.manage_role_assignments`, and authority to delegate every grant it changes. On a revision conflict, list again and review before retrying. |
+| `admin_list_api_keys`, `admin_get_api_key`, `admin_create_scoped_api_key` | List and show the metadata of the API keys of the calling key's user; their roles, scopes and object levels are in `admin_list_assignments`. `all_users=true` lists other owners' keys too and needs `api_key.see_org_keys`. Create a key on one cluster, with a role and an object level within the calling key's own: without a level, the key reaches only objects at level 0. Its secret is returned once. |
 | `admin_list_mintable_roles` | The API roles a key minted by this key may have (`xmemcli org create key --role`). |
 | `admin_generate_schema` | LLM: generate a fresh schema from a description. |
 | `admin_enhance_schema` | LLM: improve an existing schema. |
