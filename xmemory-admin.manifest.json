@@ -1,7 +1,7 @@
 {
   "name": "xmemory-ai__xmemory-admin",
   "display_name": "xmemory Admin",
-  "description": "Control plane for xmemory — create, list, inspect, and delete memory instances and generate their schemas. Instance and key management only: admin connections cannot read or write the data inside instances (use the main xmemory server for that). Includes destructive operations such as deleting an instance — use with care.",
+  "description": "Control plane for xmemory — create, list, inspect, and delete memory instances and generate their schemas. It also lists role assignments, and a connection that sends an API key itself can change the object levels they grant. Instance and key management only: admin connections cannot read or write the data inside instances (use the main xmemory server for that). Includes destructive operations such as deleting an instance — use with care.",
   "author": {
     "name": "xmemory",
     "url": "https://xmemory.ai"
@@ -40,9 +40,11 @@
     { "name": "admin_create_instance", "description": "Create a new memory instance" },
     { "name": "admin_list_clusters", "description": "List clusters accessible to the caller" },
     { "name": "admin_get_cluster", "description": "Get a single cluster by ID" },
-    { "name": "admin_list_api_keys", "description": "List the API keys of the caller's user, with role, permissions, clusters and is_super_admin" },
-    { "name": "admin_get_api_key", "description": "Show one API key of the caller's user: role, permissions, clusters and is_super_admin" },
-    { "name": "admin_create_api_key", "description": "Create a key for the caller's user on one cluster, with a role no wider than the caller's; returns its secret once" },
+    { "name": "admin_list_assignments", "description": "List the role assignments you can see, for people or API keys: their scopes, object levels and the revision a change needs" },
+    { "name": "admin_update_assignment_levels", "description": "Set the object level of whole role-assignment groups, every scope in a group at once, against a fresh revision from admin_list_assignments; needs assignment-management permission and a connection that sends an API key itself" },
+    { "name": "admin_list_api_keys", "description": "List API keys' metadata, by default those of the caller's user; roles, scopes and object levels are in admin_list_assignments" },
+    { "name": "admin_get_api_key", "description": "Show the metadata of one API key of the caller's user; roles, scopes and object levels are in admin_list_assignments" },
+    { "name": "admin_create_scoped_api_key", "description": "Create a key for the caller's user on one cluster, with a role and an object level (0–5) within the caller's own; without a level it reaches only level-0 objects. Needs a connection that sends an API key itself; returns the secret once" },
     { "name": "admin_list_mintable_roles", "description": "List the API roles a key minted by this API key may have" },
     { "name": "admin_list_instances", "description": "List instances in a cluster" },
     { "name": "admin_get_instance", "description": "Get instance metadata" },
